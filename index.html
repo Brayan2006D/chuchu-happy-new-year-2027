@@ -1004,6 +1004,82 @@ input[type="range"].love-slider::-moz-range-thumb {
   0%, 100% { height: 4px; }
   50% { height: 13px; }
 }
+
+/* Our Song card */
+.song-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--card);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.5px solid var(--border);
+  border-radius: 22px;
+  padding: 15px 16px;
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+
+.song-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+
+.song-head b {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.song-head span {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.song-card audio {
+  width: 100%;
+  height: 36px;
+  border-radius: 999px;
+}
+
+.song-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.song-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #7c3aed, #5b21b6);
+  color: #fef9c3;
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(91, 33, 182, 0.28);
+  transition: transform 0.18s ease;
+}
+
+.song-link:active {
+  transform: scale(0.96);
+}
+
+.song-credit {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-soft);
+  opacity: 0.8;
+}
 </style>
 </head>
 <body>
@@ -1037,6 +1113,20 @@ input[type="range"].love-slider::-moz-range-thumb {
     </div>
     <button type="button" class="ny-preview-btn" id="btn-ny-preview">Preview midnight message 🎆</button>
   </header>
+
+  <!-- OUR SONG CARD -->
+  <section class="song-card" aria-label="Our song">
+    <div class="song-head">
+      <span aria-hidden="true">🎶</span>
+      <b>Until I Found You</b>
+      <span>· Stephen Sanchez</span>
+    </div>
+    <audio controls preload="none" src="preview/apple/us/1581702085.m4a"></audio>
+    <div class="song-actions">
+      <a class="song-link" href="https://music.apple.com/us/album/until-i-found-you/1581702082?i=1581702085&amp;uo=4" target="_blank" rel="noopener noreferrer">Listen on Apple Music ↗</a>
+    </div>
+    <small class="song-credit">Preview provided courtesy of iTunes</small>
+  </section>
 
   <!-- SCREEN 1: THE PLAYFUL QUESTION -->
   <section class="screen active" id="screen-ask">
@@ -1978,20 +2068,29 @@ input[type="range"].love-slider::-moz-range-thumb {
     musicLabel.textContent = on ? "Playing…" : "Play music";
   }
 
+  let autoTried = false;
+
+  function startMusicIfPaused() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || musicPlaying) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    musicPlaying = true;
+    setMusicUI(true);
+    scheduleNextNote();
+  }
+
   function toggleMusic() {
+    autoTried = true;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) {
       musicLabel.textContent = "Unavailable";
       return;
     }
     if (!musicPlaying) {
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
-      }
-      musicPlaying = true;
-      setMusicUI(true);
-      scheduleNextNote();
+      startMusicIfPaused();
     } else {
       musicPlaying = false;
       if (musicTimer) {
@@ -2003,6 +2102,16 @@ input[type="range"].love-slider::-moz-range-thumb {
   }
 
   if (musicBtn) musicBtn.addEventListener("click", toggleMusic);
+
+  // Auto-start the soft romantic music box on the very first tap anywhere on the page
+  // (browsers block sound before a user gesture; tapping the music button itself is handled above)
+  document.addEventListener("pointerdown", (e) => {
+    if (autoTried) return;
+    if (musicBtn && musicBtn.contains(e.target)) return;
+    if (e.target && e.target.closest && e.target.closest("audio, .song-link")) return;
+    autoTried = true;
+    startMusicIfPaused();
+  }, { passive: true });
 })();
 </script>
 </body>
