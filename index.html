@@ -1315,8 +1315,8 @@ input[type="range"].love-slider::-moz-range-thumb {
     } catch (e) {}
   }
 
-  // Live 2027 countdown locked to Sri Lanka time (IST, UTC+05:30)
-  const TARGET_NY = new Date("2027-01-01T00:00:00+05:30").getTime();
+  // Live 2027 countdown locked to Korean time (KST, UTC+09:00)
+  const TARGET_NY = new Date("2027-01-01T00:00:00+09:00").getTime();
   let previewNY = false;
   let nyFireworksTimer = null;
 
@@ -1357,7 +1357,7 @@ input[type="range"].love-slider::-moz-range-thumb {
     done.style.display = "none";
     prevBtn.style.display = "inline-block";
     backBtn.style.display = "none";
-    top.textContent = "🎆 Counting down to 2027 (Sri Lanka time), Chuchu";
+    top.textContent = "🎆 Counting down to 2027 (Korea time), Chuchu";
     const s = Math.floor(diff / 1000);
     const d = Math.floor(s / 86400);
     const h = Math.floor((s % 86400) / 3600);
