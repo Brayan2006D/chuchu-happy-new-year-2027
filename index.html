@@ -1124,10 +1124,10 @@ input[type="range"].love-slider::-moz-range-thumb {
     <iframe
       allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
       frameborder="0"
-      height="150"
+      height="175"
       style="width:100%;max-width:660px;overflow:hidden;border-radius:14px;background:transparent;"
       sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"
-      src="https://embed.music.apple.com/us/album/until-i-found-you/1581702082?i=1581702085&amp;theme=dark"
+      src="https://embed.music.apple.com/us/album/until-i-found-you/1581702082?i=1581702085&amp;theme=dark&amp;l=en-US"
       title="Until I Found You by Stephen Sanchez on Apple Music">
     </iframe>
     <div class="song-actions">
@@ -2110,16 +2110,6 @@ input[type="range"].love-slider::-moz-range-thumb {
   }
 
   if (musicBtn) musicBtn.addEventListener("click", toggleMusic);
-
-  // Auto-start the soft romantic music box on the very first tap anywhere on the page
-  // (browsers block sound before a user gesture; tapping the music button itself is handled above)
-  document.addEventListener("pointerdown", (e) => {
-    if (autoTried) return;
-    if (musicBtn && musicBtn.contains(e.target)) return;
-    if (e.target && e.target.closest && e.target.closest("audio, .song-link")) return;
-    autoTried = true;
-    startMusicIfPaused();
-  }, { passive: true });
 })();
 </script>
 </body>
