@@ -934,12 +934,87 @@ input[type="range"].love-slider::-moz-range-thumb {
   opacity: 1;
   background: rgba(255, 255, 255, 0.28);
 }
+
+/* Floating romantic music box button */
+.music-fab {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top, 14px));
+  right: 14px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  background: rgba(34, 15, 62, 0.82);
+  color: #fef9c3;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(20, 8, 38, 0.38);
+  transition: transform 0.2s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.music-fab:active {
+  transform: scale(0.95);
+}
+
+.music-fab.playing {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.92), rgba(76, 29, 149, 0.94));
+  border-color: #fde047;
+  box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.24), 0 10px 28px rgba(124, 58, 237, 0.45);
+}
+
+.music-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 13px;
+  width: 14px;
+  justify-content: center;
+}
+
+.music-bars span {
+  display: block;
+  width: 3px;
+  border-radius: 99px;
+  background: #fde047;
+  height: 4px;
+  transition: height 0.2s ease;
+}
+
+.music-fab.playing .music-bars span {
+  animation: musicBar 0.9s ease-in-out infinite;
+}
+
+.music-fab.playing .music-bars span:nth-child(2) {
+  animation-delay: 0.22s;
+}
+
+.music-fab.playing .music-bars span:nth-child(3) {
+  animation-delay: 0.44s;
+}
+
+@keyframes musicBar {
+  0%, 100% { height: 4px; }
+  50% { height: 13px; }
+}
 </style>
 </head>
 <body>
 
 <div class="ambient" id="ambient" aria-hidden="true"></div>
 <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+<button type="button" class="music-fab" id="music-toggle" aria-pressed="false" aria-label="Play romantic music box melody">
+  <span class="music-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+  <span id="music-label">Play music</span>
+</button>
 
 <main class="stage">
 
@@ -1823,6 +1898,111 @@ input[type="range"].love-slider::-moz-range-thumb {
   renderLetters();
   renderCoupons();
   showScreen("ask");
+
+  // --- Soft Romantic Music Box (Web Audio API, works completely offline) ---
+  const musicBtn = document.getElementById("music-toggle");
+  const musicLabel = document.getElementById("music-label");
+  let audioCtx = null;
+  let musicPlaying = false;
+  let musicTimer = null;
+  let musicStep = 0;
+
+  const NOTE_HZ = {
+    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, Bb4: 466.16,
+    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, Bb5: 932.33,
+    C6: 1046.50, D6: 1174.66
+  };
+
+  // Dreamy 16-beat F-major music-box lullaby [melody note, warm bass note, duration in beats]
+  const MELODY = [
+    ["A5", "F4", 1], ["C6", null, 1], ["A5", "C5", 1], ["F5", null, 1],
+    ["G5", "D4", 1], ["A5", null, 1], ["F5", "A4", 2],
+    ["D5", "Bb4", 1], ["F5", null, 1], ["A5", "F4", 1], ["G5", null, 1],
+    ["E5", "C4", 1], ["G5", null, 1], ["C5", "G4", 2],
+    ["A5", "F4", 1], ["C6", null, 1], ["D6", "A4", 1], ["C6", null, 1],
+    ["Bb5", "D4", 1], ["A5", null, 1], ["G5", "A4", 2],
+    ["F5", "Bb4", 1], ["A5", null, 1], ["G5", "C4", 1], ["E5", null, 1],
+    ["F5", "F4", 2], ["C5", "A4", 1], [null, "C5", 1]
+  ];
+
+  function playMusicBoxChime(freq, startTime, dur, isBass) {
+    if (!audioCtx || !freq) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = isBass ? "sine" : "triangle";
+    osc.frequency.setValueAtTime(freq, startTime);
+
+    const peak = isBass ? 0.045 : 0.085;
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(peak, startTime + (isBass ? 0.04 : 0.015));
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur * (isBass ? 2.1 : 1.75));
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(startTime);
+    osc.stop(startTime + dur * 2.2);
+
+    // Subtle glassy sparkle overtone for melody notes
+    if (!isBass) {
+      const over = audioCtx.createOscillator();
+      const overGain = audioCtx.createGain();
+      over.type = "sine";
+      over.frequency.setValueAtTime(freq * 2, startTime);
+      overGain.gain.setValueAtTime(0.0001, startTime);
+      overGain.gain.linearRampToValueAtTime(0.022, startTime + 0.01);
+      overGain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur * 0.9);
+      over.connect(overGain);
+      overGain.connect(audioCtx.destination);
+      over.start(startTime);
+      over.stop(startTime + dur);
+    }
+  }
+
+  function scheduleNextNote() {
+    if (!musicPlaying || !audioCtx) return;
+    const [mel, bass, beats] = MELODY[musicStep];
+    const secPerBeat = 0.54;
+    const dur = beats * secPerBeat;
+    const now = audioCtx.currentTime + 0.02;
+
+    if (mel && NOTE_HZ[mel]) playMusicBoxChime(NOTE_HZ[mel], now, dur, false);
+    if (bass && NOTE_HZ[bass]) playMusicBoxChime(NOTE_HZ[bass], now, dur, true);
+
+    musicStep = (musicStep + 1) % MELODY.length;
+    musicTimer = setTimeout(scheduleNextNote, dur * 1000);
+  }
+
+  function setMusicUI(on) {
+    musicBtn.classList.toggle("playing", on);
+    musicBtn.setAttribute("aria-pressed", String(on));
+    musicLabel.textContent = on ? "Playing…" : "Play music";
+  }
+
+  function toggleMusic() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) {
+      musicLabel.textContent = "Unavailable";
+      return;
+    }
+    if (!musicPlaying) {
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      musicPlaying = true;
+      setMusicUI(true);
+      scheduleNextNote();
+    } else {
+      musicPlaying = false;
+      if (musicTimer) {
+        clearTimeout(musicTimer);
+        musicTimer = null;
+      }
+      setMusicUI(false);
+    }
+  }
+
+  if (musicBtn) musicBtn.addEventListener("click", toggleMusic);
 })();
 </script>
 </body>
